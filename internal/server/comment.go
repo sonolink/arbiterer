@@ -46,6 +46,7 @@ const (
 	commentPassed   commentStatus = "passed"
 
 	commentRevoked     commentStatus = "revoked"
+	commentExpired     commentStatus = "expired"
 	commentRulesFailed commentStatus = "rules_failed"
 
 	// commentRechecking and commentDeleted follow the author's Recheck and
@@ -69,7 +70,8 @@ func setupSteps(status commentStatus, linkURL string) []setupStep {
 		authorizeGitHub.done = true
 		authorizeDiscord.text = fmt.Sprintf("[%s](%s)", authorizeDiscord.text, linkURL)
 	default:
-		// commentUnlinked, commentRevoked, and anything new start at GitHub.
+		// commentUnlinked, commentRevoked, commentExpired, and anything new
+		// start at GitHub.
 		authorizeGitHub.text = fmt.Sprintf("[%s](%s)", authorizeGitHub.text, linkURL)
 	}
 
@@ -124,7 +126,9 @@ func formatCommentText(author string, status commentStatus, linkURL, rulesURL st
 	case commentPassed:
 		b.WriteString("you're all set — this pull request passes the check.")
 	case commentRevoked:
-		b.WriteString("your Discord link has expired or was revoked. Please follow these steps to link it again:")
+		b.WriteString("your Discord link was revoked. Please follow these steps to link it again:")
+	case commentExpired:
+		b.WriteString("your Discord link has expired. Please follow these steps to link it again:")
 	case commentRechecking:
 		b.WriteString("Arbiterer is rechecking this pull request. If this comment hasn't updated in a few minutes, use Recheck to try again.")
 	case commentDeleted:

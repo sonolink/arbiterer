@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -39,6 +40,44 @@ type resolveRequest struct {
 	GitHubUserID      string `json:"github_user_id"`
 	IssueNumber       int64  `json:"issue_number"`        // GitHub's API addresses PRs as issues.
 	SkipLinkedComment bool   `json:"skip_linked_comment"` // Whether to post a comment if the contributor is already linked.
+	MaxLinkAge        string `json:"max_link_age"`        // How long a link stays valid, such as "24h" or "7d".
+}
+
+// parseMaxLinkAge parses how long a link stays valid. It accepts a whole
+// number of hours, such as "24h", or days, such as "7d". An empty value
+// disables the limit.
+func parseMaxLinkAge(value string) (time.Duration, error) {
+	value = strings.ToLower(strings.TrimSpace(value))
+	if value == "" {
+		return 0, nil
+	}
+
+	const usage = `max-link-age must be a whole number of hours or days, for example "24h" or "7d"`
+
+	unit := value[len(value)-1]
+	if unit != 'h' && unit != 'd' {
+		return 0, errors.New(usage)
+	}
+
+	if value[0] < '0' || value[0] > '9' {
+		return 0, errors.New(usage)
+	}
+
+	n, err := strconv.ParseInt(value[:len(value)-1], 10, 64)
+	if err != nil || n <= 0 {
+		return 0, errors.New(usage)
+	}
+
+	duration := time.Hour
+	if unit == 'd' {
+		duration = 24 * time.Hour
+	}
+
+	if n > math.MaxInt64/int64(duration) {
+		return 0, errors.New(usage)
+	}
+
+	return time.Duration(n) * duration, nil
 }
 
 type resolveStatus string
@@ -47,6 +86,7 @@ const (
 	statusLinked   resolveStatus = "linked"
 	statusUnlinked resolveStatus = "unlinked"
 	statusRevoked  resolveStatus = "revoked"
+	statusExpired  resolveStatus = "expired"
 
 	// statusNotAMember means the account is linked but not in the requested
 	// guild. Only /v1/discord/member serves it.
@@ -328,18 +368,47 @@ func (s *Server) resolveUser(
 	return resolveResponse{Status: statusLinked, User: me.Raw}, nil
 }
 
-// revokedResponse builds the response served when a Discord grant is unusable,
-// pointing the user at the linking flow.
-func (s *Server) revokedResponse(lt linkToken) (resolveResponse, error) {
+// linkResponse builds a response that points the user at the linking flow.
+func (s *Server) linkResponse(status resolveStatus, lt linkToken) (resolveResponse, error) {
 	linkURL, err := s.linkURL(lt)
 	if err != nil {
 		return resolveResponse{}, err
 	}
 
 	return resolveResponse{
-		Status:  statusRevoked,
+		Status:  status,
 		LinkURL: linkURL,
 	}, nil
+}
+
+// revokedResponse builds the response served when a Discord grant is unusable.
+func (s *Server) revokedResponse(lt linkToken) (resolveResponse, error) {
+	return s.linkResponse(statusRevoked, lt)
+}
+
+// resolveLinkedUser reads the Discord account behind a link, reporting it as
+// expired when it is older than maxLinkAge.
+func (s *Server) resolveLinkedUser(
+	ctx context.Context,
+	user *storage.DiscordUser,
+	lt linkToken,
+	maxLinkAge time.Duration,
+) (resolveResponse, error) {
+	if maxLinkAge > 0 && time.Since(user.LinkedAt) > maxLinkAge {
+		s.logger.Info(
+			"account link is older than allowed",
+			"github_user_id", lt.GitHubUserID,
+			"repository", lt.Repository,
+			"repository_id", lt.RepositoryID,
+			"issue_number", lt.IssueNumber,
+			"linked_at", user.LinkedAt,
+			"max_age", maxLinkAge,
+		)
+
+		return s.linkResponse(statusExpired, lt)
+	}
+
+	return s.resolveUser(ctx, user, lt)
 }
 
 func (s *Server) handleDiscordResolve(w http.ResponseWriter, r *http.Request) {
@@ -357,6 +426,12 @@ func (s *Server) handleDiscordResolve(w http.ResponseWriter, r *http.Request) {
 
 	if req.GitHubUserID == "" {
 		s.writeProblem(w, r, http.StatusBadRequest, "github_user_id is required")
+		return
+	}
+
+	maxLinkAge, err := parseMaxLinkAge(req.MaxLinkAge)
+	if err != nil {
+		s.writeProblem(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
 
@@ -395,9 +470,9 @@ func (s *Server) handleDiscordResolve(w http.ResponseWriter, r *http.Request) {
 
 		return
 	default:
-		resp, err = s.resolveUser(ctx, user, lt)
+		resp, err = s.resolveLinkedUser(ctx, user, lt, maxLinkAge)
 		if err != nil {
-			s.logger.Error("resolving discord user", "error", err)
+			s.logger.Error("resolving linked user", "error", err)
 			s.writeProblem(w, r, http.StatusInternalServerError, "internal error")
 
 			return
