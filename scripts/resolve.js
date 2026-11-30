@@ -109,7 +109,7 @@ module.exports = async function resolve({ core, context, github }) {
 
   if (result.status !== "linked") {
     if (rulesSource) {
-      core.info("Skipping rules: the pull request author has no Discord account linked yet.");
+      core.info("Skipping rules: the pull request author's Discord link is missing, expired, or revoked.");
     }
 
     core.setFailed(linkRequiredMessage(result.status));

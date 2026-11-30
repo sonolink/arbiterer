@@ -33,7 +33,7 @@ module.exports = function createMemberHelper({ core, githubUserId }) {
       throw error;
     }
 
-    if (result?.status === "revoked") {
+    if (result?.status === "revoked" || result?.status === "expired") {
       throw new Error(
         "The Discord link has expired or been revoked. Ask the author to re-link, then re-run the check.",
       );
