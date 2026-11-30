@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The comment now has `Recheck`, `Unlink`, and `Delete my data` links. Each asks the author to sign in with GitHub first, and `Unlink` and `Delete my data` ask them to confirm.
   ([#73](https://github.com/sonolink/arbiterer/pull/73))
 - The `max-link-age` input, which makes a link expire after a set number of hours / days, so contributors must link again.
-  ([#83](https://github.com/sonolink/arbiterer/pull/83))
+  ([#84](https://github.com/sonolink/arbiterer/pull/84))
 
 ### Changed
 
