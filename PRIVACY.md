@@ -107,6 +107,8 @@ If we learn of a breach that affects your data, we will notify affected users an
 The table gives the retention period for each category.
 We keep link records and Discord tokens while the link exists, until you ask us to delete them, or until we no longer need them.
 If your Discord authorization stops working, we stop using it and report the link as revoked, but we do not delete the record automatically.
+If a Maintainer configures a maximum link age, we treat older links as expired and ask you to link again.
+The link record remains until you unlink or delete it.
 If you link a different Discord account, we replace the active link.
 The old Discord token record may remain until you ask us to delete it or it is no longer needed.
 
