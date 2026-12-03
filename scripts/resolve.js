@@ -5,6 +5,7 @@ const post = require("./api");
 const commentOnLinked = process.env.ARBITERER_COMMENT_ON_LINKED?.trim().toLowerCase() !== "false";
 const closeOnFailure = process.env.ARBITERER_CLOSE_ON_FAILURE?.trim().toLowerCase() !== "false";
 const exemptAssociationsSource = process.env.ARBITERER_EXEMPT_ASSOCIATIONS ?? "";
+const maxLinkAge = process.env.ARBITERER_MAX_LINK_AGE?.trim() || "";
 const rulesSource = process.env.ARBITERER_RULES?.trim() || "";
 
 // GitHub's author_association values.
@@ -89,6 +90,7 @@ module.exports = async function resolve({ core, context, github }) {
       github_user_id: String(userId),
       ...(issueNumber ? { issue_number: issueNumber } : {}),
       ...(commentOnLinked ? {} : { skip_linked_comment: true }),
+      ...(maxLinkAge ? { max_link_age: maxLinkAge } : {}),
     },
   });
 
@@ -107,7 +109,7 @@ module.exports = async function resolve({ core, context, github }) {
 
   if (result.status !== "linked") {
     if (rulesSource) {
-      core.info("Skipping rules: the pull request author has no Discord account linked yet.");
+      core.info("Skipping rules: the pull request author's Discord link is missing, expired, or revoked.");
     }
 
     core.setFailed(linkRequiredMessage(result.status));
@@ -138,8 +140,11 @@ module.exports = async function resolve({ core, context, github }) {
 };
 
 function linkRequiredMessage(status) {
-  const reason =
-    status === "revoked" ? "The pull request author's Discord link has expired or was revoked." : "The pull request author has not linked their GitHub and Discord accounts yet.";
+  const reasons = {
+    expired: "The pull request author's Discord link has expired.",
+    revoked: "The pull request author's Discord link was revoked.",
+  };
+  const reason = reasons[status] ?? "The pull request author has not linked their GitHub and Discord accounts yet.";
 
   return `${reason} This check re-runs automatically once they link.`;
 }

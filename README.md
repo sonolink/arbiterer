@@ -23,6 +23,8 @@ With `close-on-failure`, a failed check closes the pull request and a later pass
 > [!IMPORTANT]
 > Links are **one-to-one per repository**: one GitHub account maps to one Discord account, and vice versa. The same Discord account can be linked to different GitHub accounts in different repositories.
 
+By default, a link stays valid until it is removed or revoked. Set `max-link-age` to require contributors to link again after a set time.
+
 ## Getting started
 
 ### Install the GitHub App
@@ -56,6 +58,7 @@ jobs:
         with:
           # Exempt the repository owner, organization members, and collaborators.
           exempt-associations: OWNER,MEMBER,COLLABORATOR
+          # max-link-age: 7d # Require contributors to link again after a week
           # close-on-failure: true # Close failing PRs and reopen them automatically once the author links or a recheck passes
 ```
 
@@ -88,6 +91,7 @@ All inputs are optional.
 | `close-on-failure`    | Close the pull request when the author is unlinked or fails the rules, and reopen it once they pass. Requires `pull-requests: write` and the `reopened` event type.                       | `false` |
 | `comment-on-linked`   | Post a comment when the author is already linked. Set to `false` to comment only when the author needs to act. An existing comment that asks the author to act is always updated.         | `true`  |
 | `exempt-associations` | Comma-separated [GitHub author associations](https://docs.github.com/en/graphql/reference/issues#enum-commentauthorassociation) to exempt. Exempt authors skip account linking and rules. | `""`    |
+| `max-link-age`        | Maximum age of a linked account before the author must link again. Accepts whole hours (`h`) or days (`d`), e.g., `24h` or `7d`. Leave empty to allow links indefinitely.                 | `""`    |
 
 ### Rules
 

@@ -136,6 +136,7 @@ If you are a Contributor, you are responsible for the following.
 
 - You are responsible for activity under your accounts.
 - Linking is per repository.
+- A repository may set a maximum link age, after which you must link again.
 - When you link, the repository's workflow may receive your Discord profile and, if its Rules request it, your member record in a Discord server.
 - The Maintainer controls those Rules and what they do with the data.
 - The links in Arbiterer's comment (Recheck, Unlink, and Delete my data) work only for the author of the Contribution, after signing in with GitHub.

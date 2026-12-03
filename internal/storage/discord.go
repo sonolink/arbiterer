@@ -36,6 +36,7 @@ type DiscordUser struct {
 	EncryptedAccessToken  []byte
 	EncryptedRefreshToken []byte
 	TokenExpiresAt        time.Time
+	LinkedAt              time.Time
 }
 
 // DiscordUserByConnection returns the Discord user connected to the given GitHub user
@@ -46,7 +47,7 @@ func (s *Store) DiscordUserByConnection(
 	repositoryID int64,
 ) (*DiscordUser, error) {
 	const query = `
-		SELECT du.id, du.encrypted_access_token, du.encrypted_refresh_token, du.token_expires_at
+		SELECT du.id, du.encrypted_access_token, du.encrypted_refresh_token, du.token_expires_at, c.linked_at
 		FROM github_discord_connections c
 		JOIN discord_users du ON du.id = c.discord_user_id
 		WHERE c.github_user_id = $1 AND c.repository_id = $2`
@@ -58,6 +59,7 @@ func (s *Store) DiscordUserByConnection(
 		&user.EncryptedAccessToken,
 		&user.EncryptedRefreshToken,
 		&user.TokenExpiresAt,
+		&user.LinkedAt,
 	)
 
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -164,10 +166,10 @@ func (s *Store) LinkGitHubDiscord(
 	}
 
 	const upsertConnectionQuery = `
-		INSERT INTO github_discord_connections (github_user_id, discord_user_id, repository_id)
-		VALUES ($1, $2, $3)
+		INSERT INTO github_discord_connections (github_user_id, discord_user_id, repository_id, linked_at)
+		VALUES ($1, $2, $3, NOW())
 		ON CONFLICT (github_user_id, repository_id) DO UPDATE
-		SET discord_user_id = EXCLUDED.discord_user_id
+		SET discord_user_id = EXCLUDED.discord_user_id, linked_at = EXCLUDED.linked_at
 	`
 	if _, err := tx.Exec(ctx, upsertConnectionQuery, githubUserID, user.ID, repositoryID); err != nil {
 		var pgErr *pgconn.PgError
