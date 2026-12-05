@@ -37,7 +37,7 @@ cat <<EOF
 $notes
 
 ## Links
-<!-- [Examples](https://examples.arbiterer.sonolink.dev) -->
+- [Documentation](https://arbiterer.sonolink.dev)
 - [Discord Server](https://discord.com/invite/tPHVWBPedt)
 
 <i><code>© $year <a href="https://github.com/sonolink">SonoLink Development Team</a></code></i>

@@ -2,7 +2,7 @@
 set -eu
 
 # Prints the body of the '## [Unreleased]' section of CHANGELOG.md, keeping
-# only "### Category" headings that actually have notes under them
+# only "### Category" headings that actually have notes under them.
 notes=$(awk -v heading="## [Unreleased]" '
     /^## \[/ {
         if (found) exit
@@ -14,7 +14,12 @@ notes=$(awk -v heading="## [Unreleased]" '
             if (h != "" && b != "") printf "%s\n\n%s\n\n", h, b
             h = $0; b = ""
         } else if (h != "" && $0 != "") {
-            b = (b == "" ? $0 : b "\n" $0)
+            if (b != "" && $0 ~ /^[ \t]+/ && $0 !~ /^[ \t]+([-*+]|[0-9]+\.)[ \t]/) {
+                sub(/^[ \t]+/, "", $0)
+                b = b " " $0
+            } else {
+                b = (b == "" ? $0 : b "\n" $0)
+            }
         }
     }
     END {

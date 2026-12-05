@@ -162,6 +162,6 @@ jobs:
             echo "No changes required"
             exit 0
           fi
-          git commit -m "chore(version): bump version to ${NEW_VERSION} [skip ci]"
+          git commit -m "chore(version): bump version to ${NEW_VERSION} [ci skip]"
           git pull --rebase
           git push
